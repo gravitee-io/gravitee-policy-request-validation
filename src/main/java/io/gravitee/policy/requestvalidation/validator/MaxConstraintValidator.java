@@ -15,13 +15,21 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
+import java.math.BigDecimal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public class MaxConstraintValidator extends NumberConstraintValidator {
 
-    private long max;
+    private static final Logger LOGGER = LoggerFactory.getLogger(MaxConstraintValidator.class);
+
+    private static final RateLimitedLogger INVALID_BOUND_LOGGER = new RateLimitedLogger(LOGGER);
+
+    private BigDecimal max;
 
     private boolean init = false;
 
@@ -29,15 +37,23 @@ public class MaxConstraintValidator extends NumberConstraintValidator {
     public void initialize(String... parameters) {
         try {
             if (parameters != null && parameters.length > 0) {
-                max = Long.parseLong(parameters[0]);
+                max = toNumber(parameters[0]);
                 init = true;
             }
-        } catch (Throwable t) {}
+        } catch (Exception e) {
+            String parameter = RateLimitedLogger.sanitize(parameters[0]);
+            INVALID_BOUND_LOGGER.warn(
+                parameters[0],
+                "Invalid bound '{}' for the MAX constraint, every input is rejected: {}",
+                parameter,
+                RateLimitedLogger.sanitize(e.getMessage())
+            );
+        }
     }
 
     @Override
-    boolean isValid(Number value) {
-        return init && value.longValue() <= max;
+    boolean isValid(BigDecimal value) {
+        return init && value.compareTo(max) <= 0;
     }
 
     @Override

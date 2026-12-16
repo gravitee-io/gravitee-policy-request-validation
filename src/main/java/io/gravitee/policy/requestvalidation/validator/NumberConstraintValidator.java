@@ -15,20 +15,45 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
+import java.math.BigDecimal;
+
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public abstract class NumberConstraintValidator extends StringConstraintValidator {
 
+    private static final int MAX_NUMBER_LENGTH = 1000;
+
     @Override
     public boolean isValid(String value) {
         try {
-            return isValid(Double.parseDouble(value));
-        } catch (Throwable t) {
+            return isValid(toNumber(value));
+        } catch (NumberFormatException e) {
             return false;
         }
     }
 
-    abstract boolean isValid(Number value);
+    /**
+     * Parses a decimal number, as {@link BigDecimal} does: an optional sign, digits with an optional fraction, and an
+     * optional exponent ({@code 10}, {@code -10.5}, {@code +10}, {@code .5}, {@code 5.}, {@code 1e3}). NaN, Infinity, float
+     * suffixes, hex floats, surrounding whitespace, non-ASCII digits and values longer than 1000 characters are rejected.
+     */
+    static BigDecimal toNumber(String value) {
+        if (value == null || value.length() > MAX_NUMBER_LENGTH || !isAscii(value)) {
+            throw new NumberFormatException("Not a decimal number of at most " + MAX_NUMBER_LENGTH + " ASCII characters");
+        }
+        return new BigDecimal(value);
+    }
+
+    abstract boolean isValid(BigDecimal value);
+
+    private static boolean isAscii(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (value.charAt(i) > 127) {
+                return false;
+            }
+        }
+        return true;
+    }
 }
