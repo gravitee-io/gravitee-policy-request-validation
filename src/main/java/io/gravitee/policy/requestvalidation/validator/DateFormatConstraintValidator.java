@@ -15,14 +15,20 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
-import java.text.ParseException;
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public class DateFormatConstraintValidator extends StringConstraintValidator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DateFormatConstraintValidator.class);
+
+    private static final RateLimitedLogger INVALID_FORMAT_LOGGER = new RateLimitedLogger(LOGGER);
 
     private boolean init = false;
 
@@ -36,7 +42,15 @@ public class DateFormatConstraintValidator extends StringConstraintValidator {
                 dateFormat.setLenient(false);
                 init = true;
             }
-        } catch (Throwable t) {}
+        } catch (Exception e) {
+            String parameter = RateLimitedLogger.sanitize(parameters[0]);
+            INVALID_FORMAT_LOGGER.warn(
+                parameters[0],
+                "Invalid date format '{}' for the DATE constraint, every input is rejected: {}",
+                parameter,
+                RateLimitedLogger.sanitize(e.getMessage())
+            );
+        }
     }
 
     @Override
@@ -45,12 +59,10 @@ public class DateFormatConstraintValidator extends StringConstraintValidator {
             return false;
         }
 
-        try {
-            dateFormat.parse(value);
-            return true;
-        } catch (ParseException pex) {
-            return false;
-        }
+        // The whole value must be a date: parse(String) alone accepts any trailing text.
+        ParsePosition position = new ParsePosition(0);
+        dateFormat.parse(value, position);
+        return position.getErrorIndex() == -1 && position.getIndex() == value.length();
     }
 
     @Override

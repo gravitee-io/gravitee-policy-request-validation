@@ -15,13 +15,21 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
+import java.math.BigDecimal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public class MinConstraintValidator extends NumberConstraintValidator {
 
-    private long min;
+    private static final Logger LOGGER = LoggerFactory.getLogger(MinConstraintValidator.class);
+
+    private static final RateLimitedLogger INVALID_BOUND_LOGGER = new RateLimitedLogger(LOGGER);
+
+    private BigDecimal min;
 
     private boolean init = false;
 
@@ -29,15 +37,23 @@ public class MinConstraintValidator extends NumberConstraintValidator {
     public void initialize(String... parameters) {
         try {
             if (parameters != null && parameters.length > 0) {
-                min = Long.parseLong(parameters[0]);
+                min = toNumber(parameters[0]);
                 init = true;
             }
-        } catch (Throwable t) {}
+        } catch (Exception e) {
+            String parameter = RateLimitedLogger.sanitize(parameters[0]);
+            INVALID_BOUND_LOGGER.warn(
+                parameters[0],
+                "Invalid bound '{}' for the MIN constraint, every input is rejected: {}",
+                parameter,
+                RateLimitedLogger.sanitize(e.getMessage())
+            );
+        }
     }
 
     @Override
-    boolean isValid(Number value) {
-        return init && value.longValue() >= min;
+    boolean isValid(BigDecimal value) {
+        return init && value.compareTo(min) >= 0;
     }
 
     @Override

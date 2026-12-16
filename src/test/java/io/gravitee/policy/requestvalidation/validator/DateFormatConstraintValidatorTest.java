@@ -52,4 +52,26 @@ class DateFormatConstraintValidatorTest {
         boolean valid = validator.isValid("2001-07-04T12:08:56.235-0700");
         assertThat(valid).isTrue();
     }
+
+    @Test
+    void shouldReject_whenValueHasTrailingText() {
+        DateFormatConstraintValidator validator = new DateFormatConstraintValidator();
+        validator.initialize("yyyy-MM-dd");
+        assertThat(validator.isValid("2026-12-07x")).isFalse();
+        assertThat(validator.isValid("2026-12-07T10:00:00Z")).isFalse();
+    }
+
+    @Test
+    void shouldValidate_exactDate() {
+        DateFormatConstraintValidator validator = new DateFormatConstraintValidator();
+        validator.initialize("yyyy-MM-dd");
+        assertThat(validator.isValid("2026-12-07")).isTrue();
+    }
+
+    @Test
+    void shouldNotValidate_invalidFormat() {
+        DateFormatConstraintValidator validator = new DateFormatConstraintValidator();
+        validator.initialize("invalid-format-q");
+        assertThat(validator.isValid("2026-12-07")).isFalse();
+    }
 }
