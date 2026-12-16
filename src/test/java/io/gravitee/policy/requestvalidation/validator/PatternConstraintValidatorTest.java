@@ -46,4 +46,21 @@ class PatternConstraintValidatorTest {
         boolean valid = validator.isValid("test");
         assertThat(valid).isTrue();
     }
+
+    @Test
+    void shouldRejectLongInput_whenRegexOverflowsStack() throws InterruptedException {
+        PatternConstraintValidator validator = new PatternConstraintValidator();
+        validator.initialize("^(a|b)*$");
+        // The input matches the pattern: only the stack overflow can reject it.
+        boolean valid = SmallStack.call(() -> validator.isValid("ab".repeat(50_000)));
+        assertThat(valid).isFalse();
+    }
+
+    @Test
+    void shouldNotValidate_invalidPattern() {
+        PatternConstraintValidator validator = new PatternConstraintValidator();
+        validator.initialize("[");
+        boolean valid = validator.isValid("[");
+        assertThat(valid).isFalse();
+    }
 }

@@ -1,0 +1,53 @@
+{
+    "id": "my-api-with-a-pattern-constraint",
+    "name": "my-api-with-a-pattern-constraint",
+    "gravitee": "2.0.0",
+    "proxy": {
+        "context_path": "/test",
+        "endpoints": [
+            {
+                "name": "default",
+                "target": "http://localhost:8080/endpoint",
+                "http": {
+                    "connectTimeout": 3000,
+                    "readTimeout": 60000
+                }
+            }
+        ]
+    },
+    "flows": [
+        {
+            "name": "flow-1",
+            "methods": ["POST"],
+            "enabled": true,
+            "path-operator": {
+                "path": "/",
+                "operator": "STARTS_WITH"
+            },
+            "pre": [
+                {
+                    "name": "Validate Request",
+                    "description": "",
+                    "enabled": true,
+                    "policy": "policy-request-validation",
+                    "configuration": {
+                        "scope": "REQUEST",
+                        "rules": [
+                            {
+                                "isRequired": true,
+                                "input": "{#request.headers['X-Code'][0]}",
+                                "constraint": {
+                                    "type": "PATTERN",
+                                    "parameters": ["^(a|b)*$"],
+                                    "message": "Invalid code"
+                                }
+                            }
+                        ],
+                        "status": "400"
+                    }
+                }
+            ],
+            "post": []
+        }
+    ]
+}
