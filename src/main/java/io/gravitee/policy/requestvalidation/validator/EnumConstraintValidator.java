@@ -15,6 +15,7 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,14 +31,10 @@ public class EnumConstraintValidator extends StringConstraintValidator {
 
     @Override
     public void initialize(String... parameters) {
-        try {
-            if (parameters != null) {
-                for (String s : parameters) {
-                    data.add(s);
-                }
-                init = true;
-            }
-        } catch (Throwable t) {}
+        if (parameters != null) {
+            data.addAll(Arrays.asList(parameters));
+            init = true;
+        }
     }
 
     @Override

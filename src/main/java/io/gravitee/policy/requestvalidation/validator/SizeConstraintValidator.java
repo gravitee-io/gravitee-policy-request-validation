@@ -15,11 +15,19 @@
  */
 package io.gravitee.policy.requestvalidation.validator;
 
+import java.util.Arrays;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public class SizeConstraintValidator extends StringConstraintValidator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SizeConstraintValidator.class);
+
+    private static final RateLimitedLogger INVALID_BOUNDS_LOGGER = new RateLimitedLogger(LOGGER);
 
     private long min;
     private long max;
@@ -34,7 +42,15 @@ public class SizeConstraintValidator extends StringConstraintValidator {
                 max = Long.parseLong(parameters[1]);
                 init = true;
             }
-        } catch (Throwable t) {}
+        } catch (Exception e) {
+            String bounds = RateLimitedLogger.sanitize(Arrays.toString(parameters));
+            INVALID_BOUNDS_LOGGER.warn(
+                Arrays.toString(parameters),
+                "Invalid bounds {} for the SIZE constraint, every input is rejected: {}",
+                bounds,
+                RateLimitedLogger.sanitize(e.getMessage())
+            );
+        }
     }
 
     @Override

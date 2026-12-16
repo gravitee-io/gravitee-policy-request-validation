@@ -16,12 +16,20 @@
 package io.gravitee.policy.requestvalidation.validator;
 
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * @author David BRASSELY (david.brassely at graviteesource.com)
  * @author GraviteeSource Team
  */
 public class PatternConstraintValidator extends StringConstraintValidator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(PatternConstraintValidator.class);
+
+    private static final RateLimitedLogger INVALID_PATTERN_LOGGER = new RateLimitedLogger(LOGGER);
+
+    private static final RateLimitedLogger TOO_LONG_INPUT_LOGGER = new RateLimitedLogger(LOGGER);
 
     private boolean init = false;
 
@@ -34,7 +42,15 @@ public class PatternConstraintValidator extends StringConstraintValidator {
                 pattern = Pattern.compile(parameters[0]);
                 init = true;
             }
-        } catch (Throwable t) {}
+        } catch (Exception e) {
+            String parameter = RateLimitedLogger.sanitize(parameters[0]);
+            INVALID_PATTERN_LOGGER.warn(
+                parameters[0],
+                "Invalid pattern '{}' for the PATTERN constraint, every input is rejected: {}",
+                parameter,
+                RateLimitedLogger.sanitize(e.getMessage())
+            );
+        }
     }
 
     @Override
@@ -42,7 +58,21 @@ public class PatternConstraintValidator extends StringConstraintValidator {
         if (value == null) {
             return false;
         }
-        return init && pattern.matcher(value).find();
+        if (!init) {
+            return false;
+        }
+        try {
+            return pattern.matcher(value).find();
+        } catch (StackOverflowError e) {
+            String patternToLog = RateLimitedLogger.sanitize(pattern.pattern());
+            TOO_LONG_INPUT_LOGGER.warn(
+                pattern.pattern(),
+                "An input of {} characters is too long to be matched against the pattern '{}', it is rejected",
+                value.length(),
+                patternToLog
+            );
+            return false;
+        }
     }
 
     @Override

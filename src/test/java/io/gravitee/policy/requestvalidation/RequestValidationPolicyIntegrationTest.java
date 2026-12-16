@@ -153,4 +153,33 @@ class RequestValidationPolicyIntegrationTest extends AbstractPolicyTest<RequestV
 
         wiremock.verify(0, postRequestedFor(urlPathEqualTo("/endpoint")));
     }
+
+    @Test
+    @DisplayName("Should return 400 when a long value makes the pattern check fail")
+    @DeployApi("/apis/api-with-a-pattern-constraint.json")
+    void shouldReturn400WhenLongValueMakesPatternCheckFail(HttpClient httpClient) throws InterruptedException {
+        wiremock.stubFor(post("/endpoint").willReturn(ok()));
+
+        // The trailing character makes the value invalid, so the request is rejected whether or not the regex overflows the stack.
+        String code = "ab".repeat(3_500) + "c";
+
+        httpClient
+            .rxRequest(HttpMethod.POST, "/test")
+            .flatMap(httpClientRequest -> httpClientRequest.putHeader("X-Code", code).rxSend())
+            .flatMapPublisher(response -> {
+                assertThat(response.statusCode()).isEqualTo(400);
+                return response.toFlowable();
+            })
+            .test()
+            .await()
+            .assertComplete()
+            .assertValue(bufferBody -> {
+                JsonObject body = new JsonObject(bufferBody.toString());
+                assertThat(body.getJsonArray("constraints").getString(0)).isEqualTo("Invalid code");
+                return true;
+            })
+            .assertNoErrors();
+
+        wiremock.verify(0, postRequestedFor(urlPathEqualTo("/endpoint")));
+    }
 }
