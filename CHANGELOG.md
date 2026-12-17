@@ -1,3 +1,11 @@
+## [2.0.1](https://github.com/gravitee-io/gravitee-policy-request-validation/compare/2.0.0...2.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* parse dates and numbers strictly in validation rules ([f845c86](https://github.com/gravitee-io/gravitee-policy-request-validation/commit/f845c8654a7f334ebd7613e39b6a2599e0c8b310))
+* reject the request and log it when a validation rule fails with an error ([1f6e22c](https://github.com/gravitee-io/gravitee-policy-request-validation/commit/1f6e22c7d431e2ed5c6815bfc2abc827ea25ae71))
+
 # [2.0.0](https://github.com/gravitee-io/gravitee-policy-request-validation/compare/1.16.0...2.0.0) (2026-09-23)
 
 
